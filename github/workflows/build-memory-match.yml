@@ -1,4 +1,4 @@
-name: Build Memory Match AAB
+name: Build Memory Match 
 
 on:
   workflow_dispatch:
