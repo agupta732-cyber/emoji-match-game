@@ -1,6 +1,6 @@
-name: Build Memory Match 
+name: Build Memory Match
 
-on:
+"on":
   workflow_dispatch:
 
 jobs:
