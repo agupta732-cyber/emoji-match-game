@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#3730A3" />
+    </linearGradient>
+    <linearGradient id="cardBack" x1="116" y1="86" x2="396" y2="426" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="55%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#4338CA" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <!-- Left peek card -->
+  <g transform="translate(256 256) rotate(-12) translate(-256 -256)">
+    <rect x="118" y="108" width="212" height="276" rx="34" fill="#FFFFFF" />
+    <rect x="134" y="124" width="180" height="244" rx="22" fill="#FFEDD5" stroke="#FB923C" stroke-width="6" />
+  </g>
+  <!-- Right peek card -->
+  <g transform="translate(256 256) rotate(12) translate(-256 -256)">
+    <rect x="182" y="108" width="212" height="276" rx="34" fill="#FFFFFF" />
+    <rect x="198" y="124" width="180" height="244" rx="22" fill="#D1FAE5" stroke="#34D399" stroke-width="6" />
+  </g>
+  <!-- Center cobalt Memory Match card -->
+  <rect x="148" y="96" width="216" height="320" rx="38" fill="#1E3A8A" transform="translate(0 12)" />
+  <rect x="148" y="96" width="216" height="320" rx="38" fill="#FFFFFF" />
+  <rect x="164" y="112" width="184" height="288" rx="26" fill="url(#cardBack)" />
+  <rect x="176" y="124" width="160" height="264" rx="18" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="4" />
+  <circle cx="194" cy="142" r="6" fill="#FFFFFF" fill-opacity="0.65" />
+  <circle cx="318" cy="142" r="6" fill="#FFFFFF" fill-opacity="0.65" />
+  <circle cx="194" cy="370" r="6" fill="#FFFFFF" fill-opacity="0.65" />
+  <circle cx="318" cy="370" r="6" fill="#FFFFFF" fill-opacity="0.65" />
+  <path
+    d="M256 178L275 237L334 256L275 275L256 334L237 275L178 256L237 237L256 178Z"
+    fill="#FFFFFF"
+    fill-opacity="0.28"
+    stroke="#FFFFFF"
+    stroke-width="8"
+    stroke-linejoin="round"
+  />
+  <circle cx="256" cy="256" r="14" fill="#FDE047" />
+</svg>
