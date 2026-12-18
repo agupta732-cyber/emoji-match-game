@@ -1,5 +1,6 @@
+import {useMemo, useState} from 'react';
 import {Lock, Trophy, X} from 'lucide-react';
-import {LEVELS, loadBestRecord, MAX_LEVEL} from '../utils/game';
+import {LEVELS, loadAllBestRecords, MAX_LEVEL} from '../utils/game';
 
 interface LevelSelectModalProps {
   highestUnlockedLevel: number;
@@ -8,12 +9,43 @@ interface LevelSelectModalProps {
   onClose: () => void;
 }
 
+const RANGE_SIZE = 50;
+const LEVEL_RANGES = Array.from(
+  {length: Math.ceil(MAX_LEVEL / RANGE_SIZE)},
+  (_, idx) => ({
+    index: idx,
+    start: idx * RANGE_SIZE + 1,
+    end: Math.min((idx + 1) * RANGE_SIZE, MAX_LEVEL),
+  }),
+);
+
 export function LevelSelectModal({
   highestUnlockedLevel,
   currentLevel,
   onSelectLevel,
   onClose,
 }: LevelSelectModalProps) {
+  const initialRangeIndex = useMemo(() => {
+    const focusLevel = currentLevel ?? highestUnlockedLevel;
+    return Math.min(
+      Math.max(Math.floor((focusLevel - 1) / RANGE_SIZE), 0),
+      LEVEL_RANGES.length - 1,
+    );
+  }, [currentLevel, highestUnlockedLevel]);
+
+  const [activeRangeIndex, setActiveRangeIndex] = useState(initialRangeIndex);
+
+  const bestRecordsMap = useMemo(() => loadAllBestRecords(), []);
+
+  const activeRange = LEVEL_RANGES[activeRangeIndex] ?? LEVEL_RANGES[0];
+  const visibleLevels = useMemo(
+    () =>
+      LEVELS.filter(
+        (lvl) => lvl.level >= activeRange.start && lvl.level <= activeRange.end,
+      ),
+    [activeRange.start, activeRange.end],
+  );
+
   return (
     <div
       role="dialog"
@@ -45,11 +77,43 @@ export function LevelSelectModal({
           </button>
         </div>
 
-        <div className="mt-4 grid max-h-[58dvh] grid-cols-5 gap-2 overflow-y-auto pr-0.5 py-0.5">
-          {LEVELS.map((lvl) => {
+        {/* Range Tabs for fast navigation across 200 levels */}
+        <div
+          role="tablist"
+          aria-label="Level ranges"
+          className="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1"
+        >
+          {LEVEL_RANGES.map((range) => {
+            const isSelected = range.index === activeRangeIndex;
+            const hasUnlocked = highestUnlockedLevel >= range.start;
+            return (
+              <button
+                key={range.start}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => setActiveRangeIndex(range.index)}
+                className={`flex min-h-[34px] touch-manipulation items-center justify-center rounded-lg px-1 text-[11px] font-bold tabular-nums transition-colors whitespace-nowrap ${
+                  isSelected
+                    ? 'bg-white text-blue-600 shadow-xs'
+                    : hasUnlocked
+                      ? 'text-slate-700 hover:text-slate-900'
+                      : 'text-slate-400 hover:text-slate-600'
+                }`}
+              >
+                {range.start}–{range.end}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 grid max-h-[52dvh] grid-cols-5 gap-2 overflow-y-auto pr-0.5 py-0.5">
+          {visibleLevels.map((lvl) => {
             const isUnlocked = lvl.level <= highestUnlockedLevel;
             const isCurrent = lvl.level === currentLevel;
-            const best = isUnlocked ? loadBestRecord(lvl.level) : null;
+            const entry = isUnlocked ? bestRecordsMap[String(lvl.level)] : undefined;
+            const best =
+              entry && typeof entry.score === 'number' ? entry : null;
 
             return (
               <button
