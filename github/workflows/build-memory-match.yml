@@ -31,15 +31,29 @@ jobs:
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
-      - name: Build Android app
+      - name: Decode signing key
         run: |
-          mkdir -p twa
+          echo "${{ secrets.MEMORYMATCH_KEYSTORE_BASE64 }}" | base64 --decode > memorymatch-upload.jks
+
+      - name: Create Android project
+        run: |
+          mkdir twa
           cd twa
-          bubblewrap init --manifest https://emoji-match-game-pearl.vercel.app/manifest.json --directory .
-          bubblewrap build --skipPwaValidation
+          bubblewrap init --manifest=https://emoji-match-game-pearl.vercel.app/manifest.json --directory .
+
+      - name: Build signed AAB
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.MEMORYMATCH_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.MEMORYMATCH_KEYSTORE_PASSWORD }}
+        run: |
+          cd twa
+          bubblewrap build \
+            --skipPwaValidation \
+            --signingKeyPath=../memorymatch-upload.jks \
+            --signingKeyAlias=memorymatch
 
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
           name: memory-match-aab
-          path: twa/app-release.aab
+          path: twa/app-release-bundle.aab
