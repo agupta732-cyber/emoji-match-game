@@ -1,0 +1,6 @@
+{
+  "name": "Emoji Match",
+  "description": "A fast, colorful 4x4 emoji memory card matching game built for mobile touch screens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
