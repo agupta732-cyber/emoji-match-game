@@ -1,5 +1,13 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Home, Lock, RotateCcw, Volume2, VolumeX} from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Home,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import {HomeScreen} from './components/HomeScreen';
 import {LevelSelectModal} from './components/LevelSelectModal';
 import {MemoryCard} from './components/MemoryCard';
@@ -12,7 +20,7 @@ import {
   formatTime,
   type GameStatus,
   getLevelConfig,
-  LEVELS,
+  type LevelConfig,
   loadBestRecord,
   loadHighestUnlockedLevel,
   loadOverallBestScore,
@@ -28,20 +36,66 @@ const MISMATCH_DELAY_MS = 1000;
 
 type AppScreen = 'HOME' | 'PLAYING';
 
-function getGridClassForLevel(level: number): string {
-  switch (level) {
-    case 1:
-      return 'grid-cols-3 gap-3 sm:gap-4 max-w-[min(340px,calc((100dvh-250px)*3/2))]';
-    case 2:
-      return 'grid-cols-4 gap-2.5 sm:gap-3.5 max-w-[min(430px,calc((100dvh-250px)*4/3))]';
-    case 3:
-      return 'grid-cols-4 gap-2 sm:gap-3.5 max-w-[min(440px,calc(100dvh-268px))]';
-    case 4:
-      return 'grid-cols-4 gap-2 sm:gap-3 max-w-[min(430px,calc((100dvh-268px)*4/5))]';
-    case 5:
-    default:
-      return 'grid-cols-4 gap-1.5 sm:gap-2.5 max-w-[min(420px,calc((100dvh-265px)*2/3))]';
+function getBoardLayoutClasses(config: LevelConfig): {
+  containerClass: string;
+  cardWidthClass: string;
+} {
+  const {cols, rows} = config;
+  if (cols === 3) {
+    if (rows <= 2) {
+      return {
+        containerClass: 'gap-3 sm:gap-4 max-w-[min(340px,calc((100dvh-250px)*3/2))]',
+        cardWidthClass: 'w-[calc((100%-24px)/3)] sm:w-[calc((100%-32px)/3)]',
+      };
+    }
+    return {
+      containerClass: 'gap-2.5 sm:gap-3 max-w-[min(340px,calc((100dvh-265px)*3/4))]',
+      cardWidthClass: 'w-[calc((100%-20px)/3)] sm:w-[calc((100%-24px)/3)]',
+    };
   }
+
+  if (cols === 5) {
+    if (rows <= 2) {
+      return {
+        containerClass: 'gap-1.5 sm:gap-2.5 max-w-[min(440px,calc((100dvh-250px)*5/2))]',
+        cardWidthClass: 'w-[calc((100%-24px)/5)] sm:w-[calc((100%-40px)/5)]',
+      };
+    }
+    return {
+      containerClass: 'gap-1.5 sm:gap-2.5 max-w-[min(440px,calc((100dvh-265px)*5/4))]',
+      cardWidthClass: 'w-[calc((100%-24px)/5)] sm:w-[calc((100%-40px)/5)]',
+    };
+  }
+
+  // cols === 4
+  if (rows <= 2) {
+    return {
+      containerClass: 'gap-2.5 sm:gap-3.5 max-w-[min(430px,calc((100dvh-250px)*2))]',
+      cardWidthClass: 'w-[calc((100%-30px)/4)] sm:w-[calc((100%-42px)/4)]',
+    };
+  }
+  if (rows === 3) {
+    return {
+      containerClass: 'gap-2.5 sm:gap-3.5 max-w-[min(430px,calc((100dvh-255px)*4/3))]',
+      cardWidthClass: 'w-[calc((100%-30px)/4)] sm:w-[calc((100%-42px)/4)]',
+    };
+  }
+  if (rows === 4) {
+    return {
+      containerClass: 'gap-2 sm:gap-3 max-w-[min(440px,calc(100dvh-268px))]',
+      cardWidthClass: 'w-[calc((100%-24px)/4)] sm:w-[calc((100%-36px)/4)]',
+    };
+  }
+  if (rows === 5) {
+    return {
+      containerClass: 'gap-2 sm:gap-3 max-w-[min(430px,calc((100dvh-268px)*4/5))]',
+      cardWidthClass: 'w-[calc((100%-24px)/4)] sm:w-[calc((100%-36px)/4)]',
+    };
+  }
+  return {
+    containerClass: 'gap-1.5 sm:gap-2.5 max-w-[min(420px,calc((100dvh-265px)*2/3))]',
+    cardWidthClass: 'w-[calc((100%-18px)/4)] sm:w-[calc((100%-30px)/4)]',
+  };
 }
 
 export default function App() {
@@ -141,13 +195,14 @@ export default function App() {
     startedAtRef.current = null;
     setStatus('IDLE');
     setShowWinModal(false);
+    setShowLevelSelect(false);
     setOverallBestScore(loadOverallBestScore());
     setScreen('HOME');
   }, [clearPendingTimers]);
 
   const handleSelectLevel = useCallback(
     (levelNumber: number) => {
-      if (levelNumber > highestUnlockedLevel) return;
+      if (levelNumber < 1 || levelNumber > highestUnlockedLevel) return;
       startLevel(levelNumber);
     },
     [highestUnlockedLevel, startLevel],
@@ -291,7 +346,8 @@ export default function App() {
     );
   }
 
-  const isCompactGrid = levelConfig.rows >= 5;
+  const isCompactGrid = levelConfig.rows >= 5 || levelConfig.cols === 5;
+  const {containerClass, cardWidthClass} = getBoardLayoutClasses(levelConfig);
 
   return (
     <div className="min-h-[100dvh] w-full bg-[#F4F8FF] bg-[radial-gradient(circle_at_10%_8%,#bfdbfe_0%,transparent_42%),radial-gradient(circle_at_92%_14%,#fbcfe8_0%,transparent_38%),radial-gradient(circle_at_50%_94%,#fde68a_0%,transparent_45%)] text-slate-900 flex flex-col items-center justify-between px-4 pt-2.5 pb-[max(0.85rem,env(safe-area-inset-bottom))] sm:py-5">
@@ -327,36 +383,48 @@ export default function App() {
             </button>
           </div>
 
-          {/* 5-Level Selector Strip */}
-          <nav aria-label="Game levels" className="grid grid-cols-5 gap-1.5">
-            {LEVELS.map((lvl) => {
-              const isUnlocked = lvl.level <= highestUnlockedLevel;
-              const isActive = lvl.level === currentLevel;
-              return (
-                <button
-                  key={lvl.level}
-                  type="button"
-                  disabled={!isUnlocked}
-                  onClick={() => handleSelectLevel(lvl.level)}
-                  aria-label={
-                    isUnlocked
-                      ? `Level ${lvl.level}, ${lvl.pairs} pairs`
-                      : `Level ${lvl.level}, locked`
-                  }
-                  aria-current={isActive ? 'step' : undefined}
-                  className={`flex min-h-[40px] touch-manipulation items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 text-xs sm:text-sm font-bold transition-all duration-150 whitespace-nowrap ${
-                    isActive
-                      ? 'bg-blue-600 text-white shadow-[0_2px_0_0_#1e40af]'
-                      : isUnlocked
-                        ? 'border border-white/90 bg-white/90 text-slate-700 shadow-xs hover:bg-white active:scale-95'
-                        : 'border border-slate-200/70 bg-white/45 text-slate-400 cursor-not-allowed'
-                  }`}
-                >
-                  {!isUnlocked && <Lock className="h-3 w-3 shrink-0" />}
-                  <span>Lv {lvl.level}</span>
-                </button>
-              );
-            })}
+          {/* Compact 50-Level Navigation Bar */}
+          <nav
+            aria-label="Level navigation"
+            className="flex items-center gap-1.5"
+          >
+            <button
+              type="button"
+              disabled={currentLevel <= 1}
+              onClick={() => handleSelectLevel(currentLevel - 1)}
+              aria-label="Previous level"
+              className="flex min-h-[42px] min-w-[42px] touch-manipulation items-center justify-center rounded-xl border border-white/90 bg-white/90 text-slate-700 shadow-xs transition-colors hover:bg-white active:scale-95 disabled:opacity-40 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-blue-500"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowLevelSelect(true)}
+              aria-label={`Level ${currentLevel} of ${MAX_LEVEL}, ${levelConfig.themeLabel}. Open level selector`}
+              className="flex min-h-[42px] flex-1 touch-manipulation items-center justify-center gap-1.5 rounded-xl border border-white/90 bg-white/90 px-3 py-1.5 text-sm font-bold text-slate-800 shadow-xs transition-colors hover:bg-white active:scale-[0.99] focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-blue-500 whitespace-nowrap"
+            >
+              <span className="font-display text-blue-600 tabular-nums">
+                Level {currentLevel}/{MAX_LEVEL}
+              </span>
+              <span className="text-slate-300" aria-hidden="true">
+                ·
+              </span>
+              <span className="truncate text-xs sm:text-sm font-semibold text-slate-600">
+                {levelConfig.themeLabel}
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+            </button>
+
+            <button
+              type="button"
+              disabled={currentLevel >= highestUnlockedLevel}
+              onClick={() => handleSelectLevel(currentLevel + 1)}
+              aria-label="Next unlocked level"
+              className="flex min-h-[42px] min-w-[42px] touch-manipulation items-center justify-center rounded-xl border border-white/90 bg-white/90 text-slate-700 shadow-xs transition-colors hover:bg-white active:scale-95 disabled:opacity-40 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-blue-500"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
           </nav>
 
           {/* Unified Metrics Bar */}
@@ -409,17 +477,18 @@ export default function App() {
           <div
             role="region"
             aria-label={`Level ${currentLevel} memory card board`}
-            className={`grid w-full mx-auto ${getGridClassForLevel(currentLevel)}`}
+            className={`flex w-full mx-auto flex-wrap justify-center ${containerClass}`}
           >
             {cards.map((card, index) => (
-              <MemoryCard
-                key={`${currentLevel}-${card.uid}`}
-                card={card}
-                index={index}
-                compact={isCompactGrid}
-                disabled={isLocked || status === 'WON'}
-                onSelect={handleCardSelect}
-              />
+              <div key={`${currentLevel}-${card.uid}`} className={cardWidthClass}>
+                <MemoryCard
+                  card={card}
+                  index={index}
+                  compact={isCompactGrid}
+                  disabled={isLocked || status === 'WON'}
+                  onSelect={handleCardSelect}
+                />
+              </div>
             ))}
           </div>
         </main>
@@ -436,6 +505,15 @@ export default function App() {
           </button>
         </footer>
       </div>
+
+      {showLevelSelect && (
+        <LevelSelectModal
+          highestUnlockedLevel={highestUnlockedLevel}
+          currentLevel={currentLevel}
+          onSelectLevel={handleSelectLevel}
+          onClose={() => setShowLevelSelect(false)}
+        />
+      )}
 
       {showWinModal && (
         <WinModal

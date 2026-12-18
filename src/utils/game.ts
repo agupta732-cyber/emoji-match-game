@@ -25,27 +25,586 @@ export interface BestRecord {
   seconds: number;
 }
 
+export type EmojiThemeId =
+  | 'animals'
+  | 'treats'
+  | 'space'
+  | 'ocean'
+  | 'fun'
+  | 'master';
+
 export interface LevelConfig {
   level: number;
   pairs: number;
-  cols: number;
+  cols: 3 | 4 | 5;
   rows: number;
   targetSeconds: number;
+  theme: EmojiThemeId;
+  themeLabel: string;
 }
 
 export const MATCH_POINTS = 100;
 export const MISMATCH_PENALTY = 15;
 export const TIME_BONUS_PER_SECOND = 10;
+export const MAX_LEVEL = 50;
 
-export const LEVELS: LevelConfig[] = [
-  {level: 1, pairs: 3, cols: 3, rows: 2, targetSeconds: 18},
-  {level: 2, pairs: 6, cols: 4, rows: 3, targetSeconds: 36},
-  {level: 3, pairs: 8, cols: 4, rows: 4, targetSeconds: 48},
-  {level: 4, pairs: 10, cols: 4, rows: 5, targetSeconds: 60},
-  {level: 5, pairs: 12, cols: 4, rows: 6, targetSeconds: 72},
+const THEME_LABELS: Record<EmojiThemeId, string> = {
+  animals: 'Animals & Nature',
+  treats: 'Sweet & Fresh',
+  space: 'Space & Sky',
+  ocean: 'Wild & Ocean',
+  fun: 'Play & Music',
+  master: 'Master Mix',
+};
+
+const EMOJI_THEMES: Record<Exclude<EmojiThemeId, 'master'>, EmojiSpec[]> = {
+  animals: [
+    {
+      id: 'fox',
+      emoji: '🦊',
+      label: 'Fox',
+      faceTint: 'bg-gradient-to-br from-orange-50 to-amber-100/85',
+      ringTint: 'border-orange-300',
+    },
+    {
+      id: 'frog',
+      emoji: '🐸',
+      label: 'Frog',
+      faceTint: 'bg-gradient-to-br from-lime-50 to-emerald-100/85',
+      ringTint: 'border-lime-300',
+    },
+    {
+      id: 'octopus',
+      emoji: '🐙',
+      label: 'Octopus',
+      faceTint: 'bg-gradient-to-br from-fuchsia-50 to-pink-100/85',
+      ringTint: 'border-fuchsia-300',
+    },
+    {
+      id: 'butterfly',
+      emoji: '🦋',
+      label: 'Butterfly',
+      faceTint: 'bg-gradient-to-br from-sky-50 to-blue-100/85',
+      ringTint: 'border-sky-300',
+    },
+    {
+      id: 'sunflower',
+      emoji: '🌻',
+      label: 'Sunflower',
+      faceTint: 'bg-gradient-to-br from-yellow-50 to-amber-100/90',
+      ringTint: 'border-amber-300',
+    },
+    {
+      id: 'unicorn',
+      emoji: '🦄',
+      label: 'Unicorn',
+      faceTint: 'bg-gradient-to-br from-purple-50 to-pink-100/85',
+      ringTint: 'border-purple-300',
+    },
+    {
+      id: 'bee',
+      emoji: '🐝',
+      label: 'Bee',
+      faceTint: 'bg-gradient-to-br from-amber-50 to-yellow-100/90',
+      ringTint: 'border-yellow-300',
+    },
+    {
+      id: 'panda',
+      emoji: '🐼',
+      label: 'Panda',
+      faceTint: 'bg-gradient-to-br from-slate-50 to-zinc-100/90',
+      ringTint: 'border-slate-300',
+    },
+    {
+      id: 'turtle',
+      emoji: '🐢',
+      label: 'Turtle',
+      faceTint: 'bg-gradient-to-br from-emerald-50 to-green-100/85',
+      ringTint: 'border-emerald-300',
+    },
+    {
+      id: 'owl',
+      emoji: '🦉',
+      label: 'Owl',
+      faceTint: 'bg-gradient-to-br from-amber-50 to-orange-100/85',
+      ringTint: 'border-amber-300',
+    },
+    {
+      id: 'lion',
+      emoji: '🦁',
+      label: 'Lion',
+      faceTint: 'bg-gradient-to-br from-yellow-50 to-orange-100/85',
+      ringTint: 'border-orange-300',
+    },
+    {
+      id: 'koala',
+      emoji: '🐨',
+      label: 'Koala',
+      faceTint: 'bg-gradient-to-br from-sky-50 to-slate-100/90',
+      ringTint: 'border-sky-300',
+    },
+  ],
+  treats: [
+    {
+      id: 'strawberry',
+      emoji: '🍓',
+      label: 'Strawberry',
+      faceTint: 'bg-gradient-to-br from-rose-50 to-red-100/85',
+      ringTint: 'border-rose-300',
+    },
+    {
+      id: 'watermelon',
+      emoji: '🍉',
+      label: 'Watermelon',
+      faceTint: 'bg-gradient-to-br from-emerald-50 to-teal-100/85',
+      ringTint: 'border-emerald-300',
+    },
+    {
+      id: 'donut',
+      emoji: '🍩',
+      label: 'Donut',
+      faceTint: 'bg-gradient-to-br from-pink-50 to-rose-100/85',
+      ringTint: 'border-pink-300',
+    },
+    {
+      id: 'pineapple',
+      emoji: '🍍',
+      label: 'Pineapple',
+      faceTint: 'bg-gradient-to-br from-yellow-50 to-amber-100/85',
+      ringTint: 'border-amber-300',
+    },
+    {
+      id: 'cherries',
+      emoji: '🍒',
+      label: 'Cherries',
+      faceTint: 'bg-gradient-to-br from-red-50 to-rose-100/85',
+      ringTint: 'border-red-300',
+    },
+    {
+      id: 'avocado',
+      emoji: '🥑',
+      label: 'Avocado',
+      faceTint: 'bg-gradient-to-br from-lime-50 to-green-100/85',
+      ringTint: 'border-lime-300',
+    },
+    {
+      id: 'cupcake',
+      emoji: '🧁',
+      label: 'Cupcake',
+      faceTint: 'bg-gradient-to-br from-fuchsia-50 to-pink-100/85',
+      ringTint: 'border-fuchsia-300',
+    },
+    {
+      id: 'pizza',
+      emoji: '🍕',
+      label: 'Pizza',
+      faceTint: 'bg-gradient-to-br from-orange-50 to-amber-100/85',
+      ringTint: 'border-orange-300',
+    },
+    {
+      id: 'icecream',
+      emoji: '🍦',
+      label: 'Ice Cream',
+      faceTint: 'bg-gradient-to-br from-sky-50 to-indigo-100/85',
+      ringTint: 'border-sky-300',
+    },
+    {
+      id: 'lemon',
+      emoji: '🍋',
+      label: 'Lemon',
+      faceTint: 'bg-gradient-to-br from-yellow-50 to-lime-100/85',
+      ringTint: 'border-yellow-300',
+    },
+    {
+      id: 'cookie',
+      emoji: '🍪',
+      label: 'Cookie',
+      faceTint: 'bg-gradient-to-br from-amber-50 to-orange-100/85',
+      ringTint: 'border-amber-300',
+    },
+    {
+      id: 'grapes',
+      emoji: '🍇',
+      label: 'Grapes',
+      faceTint: 'bg-gradient-to-br from-purple-50 to-violet-100/85',
+      ringTint: 'border-purple-300',
+    },
+  ],
+  space: [
+    {
+      id: 'rocket',
+      emoji: '🚀',
+      label: 'Rocket',
+      faceTint: 'bg-gradient-to-br from-indigo-50 to-violet-100/85',
+      ringTint: 'border-indigo-300',
+    },
+    {
+      id: 'planet',
+      emoji: '🪐',
+      label: 'Saturn',
+      faceTint: 'bg-gradient-to-br from-amber-50 to-orange-100/85',
+      ringTint: 'border-amber-300',
+    },
+    {
+      id: 'star',
+      emoji: '🌟',
+      label: 'Star',
+      faceTint: 'bg-gradient-to-br from-yellow-50 to-amber-100/90',
+      ringTint: 'border-yellow-300',
+    },
+    {
+      id: 'moon',
+      emoji: '🌙',
+      label: 'Moon',
+      faceTint: 'bg-gradient-to-br from-sky-50 to-indigo-100/85',
+      ringTint: 'border-sky-300',
+    },
+    {
+      id: 'ufo',
+      emoji: '🛸',
+      label: 'Spaceship',
+      faceTint: 'bg-gradient-to-br from-emerald-50 to-cyan-100/85',
+      ringTint: 'border-teal-300',
+    },
+    {
+      id: 'rainbow',
+      emoji: '🌈',
+      label: 'Rainbow',
+      faceTint: 'bg-gradient-to-br from-pink-50 to-sky-100/85',
+      ringTint: 'border-pink-300',
+    },
+    {
+      id: 'lightning',
+      emoji: '⚡',
+      label: 'Lightning',
+      faceTint: 'bg-gradient-to-br from-yellow-50 to-orange-100/85',
+      ringTint: 'border-amber-300',
+    },
+    {
+      id: 'fire',
+      emoji: '🔥',
+      label: 'Flame',
+      faceTint: 'bg-gradient-to-br from-orange-50 to-red-100/85',
+      ringTint: 'border-orange-300',
+    },
+    {
+      id: 'snowflake',
+      emoji: '❄️',
+      label: 'Snowflake',
+      faceTint: 'bg-gradient-to-br from-cyan-50 to-blue-100/85',
+      ringTint: 'border-cyan-300',
+    },
+    {
+      id: 'comet',
+      emoji: '☄️',
+      label: 'Comet',
+      faceTint: 'bg-gradient-to-br from-rose-50 to-indigo-100/85',
+      ringTint: 'border-rose-300',
+    },
+    {
+      id: 'compass',
+      emoji: '🧭',
+      label: 'Compass',
+      faceTint: 'bg-gradient-to-br from-teal-50 to-sky-100/85',
+      ringTint: 'border-teal-300',
+    },
+    {
+      id: 'trophy',
+      emoji: '🏆',
+      label: 'Trophy',
+      faceTint: 'bg-gradient-to-br from-amber-50 to-yellow-100/90',
+      ringTint: 'border-amber-300',
+    },
+  ],
+  ocean: [
+    {
+      id: 'dolphin',
+      emoji: '🐬',
+      label: 'Dolphin',
+      faceTint: 'bg-gradient-to-br from-cyan-50 to-sky-100/85',
+      ringTint: 'border-cyan-300',
+    },
+    {
+      id: 'whale',
+      emoji: '🐳',
+      label: 'Whale',
+      faceTint: 'bg-gradient-to-br from-blue-50 to-sky-100/85',
+      ringTint: 'border-blue-300',
+    },
+    {
+      id: 'crab',
+      emoji: '🦀',
+      label: 'Crab',
+      faceTint: 'bg-gradient-to-br from-red-50 to-orange-100/85',
+      ringTint: 'border-red-300',
+    },
+    {
+      id: 'fish',
+      emoji: '🐠',
+      label: 'Tropical Fish',
+      faceTint: 'bg-gradient-to-br from-amber-50 to-cyan-100/85',
+      ringTint: 'border-amber-300',
+    },
+    {
+      id: 'blowfish',
+      emoji: '🐡',
+      label: 'Pufferfish',
+      faceTint: 'bg-gradient-to-br from-yellow-50 to-amber-100/85',
+      ringTint: 'border-yellow-300',
+    },
+    {
+      id: 'shark',
+      emoji: '🦈',
+      label: 'Shark',
+      faceTint: 'bg-gradient-to-br from-slate-50 to-sky-100/85',
+      ringTint: 'border-slate-300',
+    },
+    {
+      id: 'flamingo',
+      emoji: '🦩',
+      label: 'Flamingo',
+      faceTint: 'bg-gradient-to-br from-pink-50 to-rose-100/85',
+      ringTint: 'border-pink-300',
+    },
+    {
+      id: 'giraffe',
+      emoji: '🦒',
+      label: 'Giraffe',
+      faceTint: 'bg-gradient-to-br from-amber-50 to-yellow-100/85',
+      ringTint: 'border-amber-300',
+    },
+    {
+      id: 'zebra',
+      emoji: '🦓',
+      label: 'Zebra',
+      faceTint: 'bg-gradient-to-br from-slate-50 to-zinc-100/90',
+      ringTint: 'border-slate-300',
+    },
+    {
+      id: 'elephant',
+      emoji: '🐘',
+      label: 'Elephant',
+      faceTint: 'bg-gradient-to-br from-indigo-50 to-slate-100/85',
+      ringTint: 'border-indigo-300',
+    },
+    {
+      id: 'peacock',
+      emoji: '🦚',
+      label: 'Peacock',
+      faceTint: 'bg-gradient-to-br from-emerald-50 to-cyan-100/85',
+      ringTint: 'border-emerald-300',
+    },
+    {
+      id: 'parrot',
+      emoji: '🦜',
+      label: 'Parrot',
+      faceTint: 'bg-gradient-to-br from-rose-50 to-lime-100/85',
+      ringTint: 'border-rose-300',
+    },
+  ],
+  fun: [
+    {
+      id: 'guitar',
+      emoji: '🎸',
+      label: 'Guitar',
+      faceTint: 'bg-gradient-to-br from-rose-50 to-amber-100/85',
+      ringTint: 'border-rose-300',
+    },
+    {
+      id: 'palette',
+      emoji: '🎨',
+      label: 'Art Palette',
+      faceTint: 'bg-gradient-to-br from-fuchsia-50 to-amber-100/85',
+      ringTint: 'border-fuchsia-300',
+    },
+    {
+      id: 'soccer',
+      emoji: '⚽',
+      label: 'Soccer Ball',
+      faceTint: 'bg-gradient-to-br from-emerald-50 to-slate-100/85',
+      ringTint: 'border-emerald-300',
+    },
+    {
+      id: 'basketball',
+      emoji: '🏀',
+      label: 'Basketball',
+      faceTint: 'bg-gradient-to-br from-orange-50 to-amber-100/85',
+      ringTint: 'border-orange-300',
+    },
+    {
+      id: 'target',
+      emoji: '🎯',
+      label: 'Target',
+      faceTint: 'bg-gradient-to-br from-red-50 to-rose-100/85',
+      ringTint: 'border-red-300',
+    },
+    {
+      id: 'dice',
+      emoji: '🎲',
+      label: 'Dice',
+      faceTint: 'bg-gradient-to-br from-slate-50 to-indigo-100/85',
+      ringTint: 'border-indigo-300',
+    },
+    {
+      id: 'puzzle',
+      emoji: '🧩',
+      label: 'Puzzle Piece',
+      faceTint: 'bg-gradient-to-br from-lime-50 to-emerald-100/85',
+      ringTint: 'border-lime-300',
+    },
+    {
+      id: 'kite',
+      emoji: '🪁',
+      label: 'Kite',
+      faceTint: 'bg-gradient-to-br from-sky-50 to-purple-100/85',
+      ringTint: 'border-sky-300',
+    },
+    {
+      id: 'circus',
+      emoji: '🎪',
+      label: 'Circus Tent',
+      faceTint: 'bg-gradient-to-br from-red-50 to-yellow-100/85',
+      ringTint: 'border-rose-300',
+    },
+    {
+      id: 'masks',
+      emoji: '🎭',
+      label: 'Theater Masks',
+      faceTint: 'bg-gradient-to-br from-violet-50 to-pink-100/85',
+      ringTint: 'border-violet-300',
+    },
+    {
+      id: 'piano',
+      emoji: '🎹',
+      label: 'Piano Keys',
+      faceTint: 'bg-gradient-to-br from-slate-50 to-zinc-100/90',
+      ringTint: 'border-slate-300',
+    },
+    {
+      id: 'drum',
+      emoji: '🥁',
+      label: 'Drum',
+      faceTint: 'bg-gradient-to-br from-amber-50 to-red-100/85',
+      ringTint: 'border-amber-300',
+    },
+  ],
+};
+
+// Warm/Cool high-challenge pairs for Master Mix levels
+const MASTER_CHALLENGE_SETS: EmojiSpec[][] = [
+  // Warm crimson/orange/gold visual memory challenge
+  [
+    EMOJI_THEMES.treats[0], // 🍓
+    EMOJI_THEMES.treats[4], // 🍒
+    EMOJI_THEMES.animals[0], // 🦊
+    EMOJI_THEMES.animals[4], // 🌻
+    EMOJI_THEMES.animals[6], // 🐝
+    EMOJI_THEMES.animals[10], // 🦁
+    EMOJI_THEMES.treats[3], // 🍍
+    EMOJI_THEMES.treats[7], // 🍕
+    EMOJI_THEMES.treats[9], // 🍋
+    EMOJI_THEMES.space[2], // 🌟
+    EMOJI_THEMES.space[6], // ⚡
+    EMOJI_THEMES.space[7], // 🔥
+  ],
+  // Cool ocean/sky/emerald visual memory challenge
+  [
+    EMOJI_THEMES.animals[1], // 🐸
+    EMOJI_THEMES.animals[3], // 🦋
+    EMOJI_THEMES.animals[8], // 🐢
+    EMOJI_THEMES.treats[1], // 🍉
+    EMOJI_THEMES.treats[5], // 🥑
+    EMOJI_THEMES.space[0], // 🚀
+    EMOJI_THEMES.space[4], // 🛸
+    EMOJI_THEMES.space[8], // ❄️
+    EMOJI_THEMES.ocean[0], // 🐬
+    EMOJI_THEMES.ocean[1], // 🐳
+    EMOJI_THEMES.ocean[3], // 🐠
+    EMOJI_THEMES.ocean[10], // 🦚
+  ],
 ];
 
-export const MAX_LEVEL = LEVELS.length;
+const ALL_EMOJIS: EmojiSpec[] = Object.values(EMOJI_THEMES).flat();
+
+function computeGridForPairs(level: number, pairs: number): {cols: 3 | 4 | 5; rows: number} {
+  const totalCards = pairs * 2;
+  if (pairs === 3) return {cols: 3, rows: 2};
+  if (pairs === 4) return {cols: 4, rows: 2};
+  if (pairs === 5) {
+    // Alternate 5x2 and 4+4+2 across levels for layout variety
+    return level === 3 || level % 2 === 1 ? {cols: 4, rows: 3} : {cols: 5, rows: 2};
+  }
+  if (pairs === 6) {
+    // Alternate 4x3 and 3x4 on higher levels
+    return level >= 12 && level % 3 === 0 ? {cols: 3, rows: 4} : {cols: 4, rows: 3};
+  }
+  if (pairs === 10 && level >= 14 && level % 2 === 0) {
+    // Alternate 5x4 layout with 4x5 on even levels >= 14
+    return {cols: 5, rows: 4};
+  }
+  const cols = 4;
+  return {cols, rows: Math.ceil(totalCards / cols)};
+}
+
+function buildLevelConfigs(): LevelConfig[] {
+  const configs: LevelConfig[] = [];
+  const themeOrder: Exclude<EmojiThemeId, 'master'>[] = [
+    'animals',
+    'treats',
+    'space',
+    'ocean',
+    'fun',
+  ];
+
+  // Levels 1–10: exact progression from 6 cards (3 pairs) to 24 cards (12 pairs)
+  // Levels 11–50: stay within 16–24 cards (8–12 pairs) for comfortable mobile play,
+  // rotating themes, varied layouts, and gradually tightening target time.
+  const higherPairPattern = [8, 9, 10, 11, 12, 9, 10, 11, 12, 12];
+
+  for (let level = 1; level <= MAX_LEVEL; level += 1) {
+    let pairs: number;
+    if (level <= 10) {
+      pairs = level + 2; // Lv1=3 .. Lv10=12
+    } else if (level <= 35) {
+      pairs = higherPairPattern[(level - 11) % higherPairPattern.length];
+    } else {
+      // Master tier (Levels 36–50): mostly 10–12 pairs (20–24 cards)
+      const masterPairs = [10, 11, 12, 11, 12];
+      pairs = masterPairs[(level - 36) % masterPairs.length];
+    }
+
+    const {cols, rows} = computeGridForPairs(level, pairs);
+
+    // Pick themed emoji pool; Master tier uses Master Mix
+    let theme: EmojiThemeId;
+    if (level <= 2) {
+      theme = 'animals';
+    } else if (level <= 35) {
+      theme = themeOrder[(level - 1) % themeOrder.length];
+    } else {
+      theme = level % 3 === 0 ? themeOrder[level % themeOrder.length] : 'master';
+    }
+
+    // Target time scales with pairs and tightens gradually across higher levels
+    const secondsPerPair =
+      level <= 10 ? 6 : level <= 25 ? 5.25 : level <= 40 ? 4.75 : 4.25;
+    const targetSeconds = Math.max(15, Math.round(pairs * secondsPerPair));
+
+    configs.push({
+      level,
+      pairs,
+      cols,
+      rows,
+      targetSeconds,
+      theme,
+      themeLabel: THEME_LABELS[theme],
+    });
+  }
+
+  return configs;
+}
+
+export const LEVELS: LevelConfig[] = buildLevelConfigs();
 
 export function getLevelConfig(level: number): LevelConfig {
   return LEVELS.find((l) => l.level === level) ?? LEVELS[0];
@@ -57,101 +616,32 @@ export function calculateTimeBonus(level: number, elapsedSeconds: number): numbe
   return secondsSaved * TIME_BONUS_PER_SECOND;
 }
 
-export const EMOJI_DECK: EmojiSpec[] = [
-  {
-    id: 'fox',
-    emoji: '🦊',
-    label: 'Fox',
-    faceTint: 'bg-gradient-to-br from-orange-50 to-amber-100/80',
-    ringTint: 'border-orange-300',
-  },
-  {
-    id: 'frog',
-    emoji: '🐸',
-    label: 'Frog',
-    faceTint: 'bg-gradient-to-br from-lime-50 to-emerald-100/80',
-    ringTint: 'border-lime-300',
-  },
-  {
-    id: 'octopus',
-    emoji: '🐙',
-    label: 'Octopus',
-    faceTint: 'bg-gradient-to-br from-fuchsia-50 to-pink-100/80',
-    ringTint: 'border-fuchsia-300',
-  },
-  {
-    id: 'butterfly',
-    emoji: '🦋',
-    label: 'Butterfly',
-    faceTint: 'bg-gradient-to-br from-sky-50 to-blue-100/80',
-    ringTint: 'border-sky-300',
-  },
-  {
-    id: 'strawberry',
-    emoji: '🍓',
-    label: 'Strawberry',
-    faceTint: 'bg-gradient-to-br from-rose-50 to-red-100/80',
-    ringTint: 'border-rose-300',
-  },
-  {
-    id: 'sunflower',
-    emoji: '🌻',
-    label: 'Sunflower',
-    faceTint: 'bg-gradient-to-br from-yellow-50 to-amber-100/90',
-    ringTint: 'border-amber-300',
-  },
-  {
-    id: 'rocket',
-    emoji: '🚀',
-    label: 'Rocket',
-    faceTint: 'bg-gradient-to-br from-indigo-50 to-violet-100/80',
-    ringTint: 'border-indigo-300',
-  },
-  {
-    id: 'watermelon',
-    emoji: '🍉',
-    label: 'Watermelon',
-    faceTint: 'bg-gradient-to-br from-emerald-50 to-teal-100/80',
-    ringTint: 'border-emerald-300',
-  },
-  {
-    id: 'unicorn',
-    emoji: '🦄',
-    label: 'Unicorn',
-    faceTint: 'bg-gradient-to-br from-purple-50 to-pink-100/80',
-    ringTint: 'border-purple-300',
-  },
-  {
-    id: 'bee',
-    emoji: '🐝',
-    label: 'Bee',
-    faceTint: 'bg-gradient-to-br from-amber-50 to-yellow-100/90',
-    ringTint: 'border-yellow-300',
-  },
-  {
-    id: 'dolphin',
-    emoji: '🐬',
-    label: 'Dolphin',
-    faceTint: 'bg-gradient-to-br from-cyan-50 to-sky-100/80',
-    ringTint: 'border-cyan-300',
-  },
-  {
-    id: 'donut',
-    emoji: '🍩',
-    label: 'Donut',
-    faceTint: 'bg-gradient-to-br from-pink-50 to-rose-100/80',
-    ringTint: 'border-pink-300',
-  },
-];
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export function createShuffledDeck(level: number): CardItem[] {
-  const {pairs} = getLevelConfig(level);
-  // Shuffle the emoji pool first so smaller levels get varied emojis each game
-  const pool = [...EMOJI_DECK];
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+  const {pairs, theme} = getLevelConfig(level);
+
+  let sourcePool: EmojiSpec[];
+  if (theme === 'master') {
+    const setIdx = level % MASTER_CHALLENGE_SETS.length;
+    sourcePool = MASTER_CHALLENGE_SETS[setIdx];
+  } else {
+    sourcePool = EMOJI_THEMES[theme];
   }
+
+  // Fallback blend if ever needed
+  const pool =
+    sourcePool.length >= pairs
+      ? shuffleArray(sourcePool)
+      : shuffleArray([...sourcePool, ...ALL_EMOJIS]);
+
   const selected = pool.slice(0, pairs);
 
   const paired: CardItem[] = [];
@@ -180,13 +670,7 @@ export function createShuffledDeck(level: number): CardItem[] {
     );
   }
 
-  // Fisher-Yates shuffle
-  for (let i = paired.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [paired[i], paired[j]] = [paired[j], paired[i]];
-  }
-
-  return paired;
+  return shuffleArray(paired);
 }
 
 export function formatTime(totalSeconds: number): string {

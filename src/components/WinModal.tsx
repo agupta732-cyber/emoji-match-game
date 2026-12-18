@@ -1,5 +1,5 @@
 import {ArrowRight, RotateCcw, Trophy} from 'lucide-react';
-import {formatTime} from '../utils/game';
+import {formatTime, MAX_LEVEL} from '../utils/game';
 
 interface WinModalProps {
   level: number;
@@ -50,7 +50,7 @@ export function WinModal({
         <p className="mt-1.5 text-sm font-medium text-slate-600">
           {hasNextLevel
             ? `Level ${level} Complete · All ${pairs} pairs matched`
-            : `All 5 Levels Complete · ${pairs} pairs matched`}
+            : `All ${MAX_LEVEL} Levels Complete · ${pairs} pairs matched`}
         </p>
 
         {isNewBest ? (
